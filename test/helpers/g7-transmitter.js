@@ -66,7 +66,7 @@ const Transmitter = require('../../lib/transmitter');
 // replies: Buffers (or functions(txData) => Buffer) returned, in order,
 // by writeValueAndWaitForNotification.
 function makeG7Transmitter({ id = '1234', replies = [], options } = {}) {
-  const transmitter = new Transmitter(id, undefined, false, null, null, options);
+  const transmitter = new Transmitter(id, undefined, null, null, options);
   transmitter.manager.replies.push(...replies);
   return { transmitter, written: transmitter.manager.written, restore: () => {} };
 }

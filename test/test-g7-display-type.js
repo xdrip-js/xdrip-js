@@ -17,15 +17,9 @@ describe('G7 display type (auth request slot byte)', () => {
     expect(slotByte(plugin.getAuthRequestTxG7())).to.equal(0x02);
   });
 
-  it('keeps the alternate channel meaning the medical slot (0x01)', () => {
-    const plugin = Plugin.getInstance('1234');
-    plugin.setPersistence(6, Buffer.from([0x02]));
-    expect(slotByte(plugin.getAuthRequestTxG7())).to.equal(0x01);
-  });
-
   it('uses an explicit display type when one is set', () => {
     const plugin = Plugin.getInstance('1234');
-    plugin.setDisplayType(3);
+    plugin.setPersistence(6, 3);
     const msg = plugin.getAuthRequestTxG7();
     expect(slotByte(msg)).to.equal(0x03);
     expect(msg.byteSequence.length).to.equal(10);
@@ -34,8 +28,8 @@ describe('G7 display type (auth request slot byte)', () => {
 
   it('rejects display types outside 1-3', () => {
     const plugin = Plugin.getInstance('1234');
-    expect(() => plugin.setDisplayType(0)).to.throw(/display type/);
-    expect(() => plugin.setDisplayType(4)).to.throw(/display type/);
+    expect(() => plugin.setPersistence(6, 0)).to.throw(/display type/);
+    expect(() => plugin.setPersistence(6, 4)).to.throw(/display type/);
   });
 
   it('is set from the Transmitter options', () => {
