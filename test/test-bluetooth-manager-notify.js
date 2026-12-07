@@ -122,36 +122,60 @@ describe('BluetoothManager discovery', () => {
 // on the Pi Zero instead of ~1-2 s. xDrip+ stops scanning once connected;
 // discovery restarts from handleDisconnect when the link ends.
 describe('BluetoothManager on connect', () => {
-  it('stops discovery and device polling before the handshake', async () => {
+  it('stops discovery and device polling after starting connect', async () => {
     const m = Object.create(BluetoothManager.prototype);
     const calls = [];
     const poller = setInterval(() => {}, 100000);
     m.devicePoller = poller;
-    m.getAdapter = async () => ({
-      isDiscovering: async () => true,
-      stopDiscovery: async () => { calls.push('stopDiscovery'); },
-    });
-    m.connectStartTime = Date.now();
-    m.device = {
-      gatt: async () => ({
-        services: async () => [],
-        getPrimaryService: async () => ({}),
-      }),
+    m.CONNECT_TIMEOUT_MS = 25000;
+    m.isConnecting = false;
+    m.connectsAttempted = 0;
+    m.lastDiscoveredAddress = null;
+    m.lastDiscoveredTime = 0;
+    m.keepScanning = false;
+    m.delegate = {
+      shouldConnect: () => true,
+      isReady: () => {},
+      didDisconnect: () => {},
     };
-    m.discoverCharacteristicsAndWait = async () => {
-      calls.push('handshake');
-      return new Set();
+    m.stopDevicePolling = () => {
+      calls.push('stopDevicePolling');
+      m.devicePoller = null;
     };
-    m.delegate = { isReady: () => {} };
+    m.stopDiscovery = async () => { calls.push('stopDiscovery'); };
+    m.didDeviceConnect = async () => { calls.push('handshake'); };
+    m.handleDisconnect = () => {};
+    m.startDeviceDiscovery = () => {};
+    m.startDevicePolling = () => {};
 
-    try {
-      await m.didDeviceConnect();
-    } finally {
-      clearInterval(poller); // never leave a timer behind, pass or fail
-    }
+    let resolveConnect;
+    const device = {
+      getAddress: async () => 'D0:55:F3:0B:92:16',
+      getName: async () => 'DexcomE8',
+      getRSSI: async () => -70,
+      isConnected: async () => false,
+      once: () => {},
+      connect: () => {
+        calls.push('connect');
+        return new Promise((resolve) => { resolveConnect = resolve; });
+      },
+      disconnect: async () => {},
+    };
 
+    const result = m.didDiscoverDevice(device);
+    await new Promise((r) => setImmediate(r));
+    resolveConnect();
+    await result;
+
+    clearInterval(poller);
+
+    expect(calls).to.deep.equal([
+      'connect',
+      'stopDevicePolling',
+      'stopDiscovery',
+      'handshake',
+    ]);
     expect(m.devicePoller).to.equal(null);
-    expect(calls).to.deep.equal(['stopDiscovery', 'handshake']);
   });
 });
 
