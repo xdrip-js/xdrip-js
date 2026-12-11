@@ -42,7 +42,17 @@ const Transmitter = require('xdrip-js');
 // transmitterId is 6-character transmitter serial number for G6 or 4 digit serial number for G7
 // getMessagesCallback is callback function to return array of messages to send to transmitter
 // alternateBluetoothChannel is a boolean to use receiver BT channel if true - defaults to false
-const transmitter = new Transmitter(transmitterId, getMessagesCallback, alternateBluetoothChannel);
+const transmitter = new Transmitter(transmitterId, getMessagesCallback, savedKey, macAddress, options);
+```
+
+### options
+```
+options = {
+  displayType: <int>,          // 1 = medical, 2 = phone, 3 = watch
+  sensorAddress: <string>,     // pin to only connect to this BT MAC
+  warmUp: <bool>,              // warm up G7 crypto module prior to connect
+  extraDataNoResponse: <bool>, // write extra data fragments without response - used for G7
+};
 ```
 
 ### Events
