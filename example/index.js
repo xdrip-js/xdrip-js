@@ -23,7 +23,6 @@ const startCycle = () => {
   });
 
   // After each cycle, shut this Transmitter down and construct a new one.
-  // start() on a shut-down object is ignored.
   transmitter.on('disconnect', async () => {
     await transmitter.shutdown();
     startCycle();

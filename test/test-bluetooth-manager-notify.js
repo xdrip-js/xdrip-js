@@ -199,50 +199,7 @@ describe('BluetoothManager.writeValueAndWait', () => {
   });
 });
 
-describe('BluetoothManager cycle reuse', () => {
-  function makeCycleManager() {
-    const m = Object.create(BluetoothManager.prototype);
-    m.seenDevices = new Set(['AA:BB:CC:DD:EE:01']);
-    m.characteristicsMap = new Map([['uuid', {}]]);
-    m.connectsAttempted = 7;
-    m.connectSuccess = true;
-    m.isConnecting = true;
-    m.checkingDevices = true;
-    m.lastDiscoveredAddress = 'AA:BB:CC:DD:EE:01';
-    m.lastDiscoveredTime = Date.now();
-    m.connectStartTime = Date.now();
-    m.device = { id: 'stale' };
-    m.deviceHelpers = new Set();
-    m.keepScanning = true;
-    m.devicePoller = setInterval(() => {}, 100000);
-    m.stopDiscovery = async () => {};
-    return m;
-  }
-
-  it('clears discovery state so the same manager can scan again', async () => {
-    const m = makeCycleManager();
-    await m.resetForNextCycle();
-
-    expect(m.seenDevices.size).to.equal(0);
-    expect(m.connectsAttempted).to.equal(0);
-    expect(m.connectSuccess).to.equal(false);
-    expect(m.isConnecting).to.equal(false);
-    expect(m.checkingDevices).to.equal(false);
-    expect(m.lastDiscoveredAddress).to.equal(null);
-    expect(m.device).to.equal(null);
-    expect(m.characteristicsMap.size).to.equal(0);
-    expect(m.keepScanning).to.equal(false);
-    expect(m.devicePoller).to.equal(null);
-  });
-
-  it('stopScanning ends discovery without requiring a new manager', async () => {
-    const m = makeCycleManager();
-    await m.stopScanning();
-
-    expect(m.keepScanning).to.equal(false);
-    expect(m.devicePoller).to.equal(null);
-  });
-
+describe('BluetoothManager listener cleanup', () => {
   it('drops PropertiesChanged listeners for every service when the link ends', () => {
     const released = [];
     const helper = () => ({
@@ -272,19 +229,18 @@ describe('BluetoothManager cycle reuse', () => {
     expect(m.device).to.equal(null);
   });
 
-  it('releases a device listener even after the device reference was dropped', async () => {
+  it('releases a device listener even after the device reference was dropped', () => {
     const released = [];
     const helper = {
       removeListeners() { released.push(this); },
     };
-    const m = makeCycleManager();
+    const m = Object.create(BluetoothManager.prototype);
     m.device = null;
     m.deviceHelpers = new Set([helper]);
 
-    await m.resetForNextCycle();
+    m.releaseTrackedDeviceHelpers();
 
     expect(released).to.include(helper);
-    expect(m.deviceHelpers.size).to.equal(0);
   });
 });
 

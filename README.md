@@ -54,24 +54,14 @@ const transmitter = new Transmitter(
   getMessagesCallback,
   savedKey,
   macAddress,
-  { autoStart: false },
+  options,
 );
 
 transmitter.on('glucose', handleGlucose);
-transmitter.on('disconnect', () => {
+transmitter.on('disconnect', async () => {
   // Cycle complete. Shut this Transmitter down after the cycle.
+  await transmitter.shutdown();
 });
-
-// Call when this wake window begins
-await transmitter.start(); // listen() is an alias
-
-// Call to end a scan window early. stop() leaves this object unfinished.
-await transmitter.stop();
-
-// After each cycle, await shutdown() on this Transmitter. shutdown()
-// closes the D-Bus sessions and leaves this object finished; start()
-// on it is ignored.
-await transmitter.shutdown();
 
 // Next cycle: construct a new Transmitter. Pass any state that must
 // survive, such as the transmitter id and a saved G7 key.
@@ -84,7 +74,7 @@ const nextTransmitter = new Transmitter(
 );
 ```
 
-`disconnect` still means the current cycle is complete. After `shutdown()`, construct a new `Transmitter` for the next cycle. `stop()` ends scanning and leaves this object unfinished, so the next cycle still needs `shutdown()` and a new `Transmitter`.
+`disconnect` still means the current cycle is complete. After `shutdown()`, construct a new `Transmitter` for the next cycle. Set `autoStart: false` when listeners must be attached before scanning, then call `start()` once on that object.
 
 ### options
 ```

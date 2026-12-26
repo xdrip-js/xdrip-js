@@ -19,17 +19,8 @@ class FakeBluetoothManager {
     this.isConnecting = false;
     this.device = null;
     this.initializeCalls = 0;
-    this.resetCalls = 0;
-    this.stopCalls = 0;
     this.unpairCalls = 0;
     this.shutdownCalls = 0;
-  }
-
-  async resetForNextCycle() {
-    this.resetCalls += 1;
-    this.keepScanning = false;
-    this.device = null;
-    this.isConnecting = false;
   }
 
   async initializeBluetooth() {
@@ -41,11 +32,6 @@ class FakeBluetoothManager {
   async unpairDevice() {
     this.unpairCalls += 1;
     return this;
-  }
-
-  async stopScanning() {
-    this.stopCalls += 1;
-    this.keepScanning = false;
   }
 
   async shutdown() {
