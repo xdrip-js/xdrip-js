@@ -42,12 +42,11 @@ const Transmitter = require('xdrip-js');
 // transmitterId is 6-character transmitter serial number for G6 or 4 digit serial number for G7
 // getMessagesCallback is callback function to return array of messages to send to transmitter
 // savedKey and macAddress are used for G7 reconnects
-// By default, constructing Transmitter starts scanning immediately. That keeps
-// the one-shot / separate-process flow working: handle disconnect, then exit.
+// By default, constructing Transmitter starts scanning immediately.
 const transmitter = new Transmitter(transmitterId, getMessagesCallback, savedKey, macAddress, options);
 ```
 
-A single `Transmitter` object can also stay alive across read events. The higher-level application decides when to scan, based on the estimated transmitter wake time:
+Each read cycle uses its own `Transmitter` object. The higher-level application decides when to scan, based on the estimated transmitter wake time. After the cycle, `await` the public `shutdown()` on that object and construct a new `Transmitter` for the next cycle:
 
 ```javascript
 const transmitter = new Transmitter(
@@ -60,20 +59,32 @@ const transmitter = new Transmitter(
 
 transmitter.on('glucose', handleGlucose);
 transmitter.on('disconnect', () => {
-  // Cycle complete. Scanning stays stopped until start() is called again.
+  // Cycle complete. Shut this Transmitter down after the cycle.
 });
 
-// Call when the next wake window begins
+// Call when this wake window begins
 await transmitter.start(); // listen() is an alias
 
-// Call to end a scan window early without destroying the object
+// Call to end a scan window early. stop() leaves this object unfinished.
 await transmitter.stop();
 
-// Call when the process is done with this transmitter
+// After each cycle, await shutdown() on this Transmitter. shutdown()
+// closes the D-Bus sessions and leaves this object finished; start()
+// on it is ignored.
 await transmitter.shutdown();
+
+// Next cycle: construct a new Transmitter. Pass any state that must
+// survive, such as the transmitter id and a saved G7 key.
+const nextTransmitter = new Transmitter(
+  transmitterId,
+  getMessagesCallback,
+  savedKey,
+  macAddress,
+  options,
+);
 ```
 
-`disconnect` still means the current cycle is complete. The next cycle starts only after `start()`.
+`disconnect` still means the current cycle is complete. After `shutdown()`, construct a new `Transmitter` for the next cycle. `stop()` ends scanning and leaves this object unfinished, so the next cycle still needs `shutdown()` and a new `Transmitter`.
 
 ### options
 ```
@@ -234,7 +245,7 @@ transmitter.on('calibrationData', callback(calibrationData));
 transmitter.on('disconnect', callback());
 ```
 
-`disconnect` means the current read cycle is complete. Scanning stays stopped. A one-shot process may exit here. A long-lived application should keep the same `Transmitter` object and call `start()` for the next wake window.
+`disconnect` means the current read cycle is complete. Scanning stays stopped. A one-shot process may exit here. A long-lived application should `await` the public `shutdown()` on this `Transmitter`, then construct a new `Transmitter` for the next cycle. `shutdown()` closes the D-Bus sessions and leaves that object finished, so `start()` on it is ignored. Pass any state that must survive, such as the transmitter id and a saved G7 key, into the new constructor.
 
 ### Supported Messages
 
