@@ -199,6 +199,51 @@ describe('BluetoothManager.writeValueAndWait', () => {
   });
 });
 
+describe('BluetoothManager listener cleanup', () => {
+  it('drops PropertiesChanged listeners for every service when the link ends', () => {
+    const released = [];
+    const helper = () => ({
+      removeListeners() { released.push(this); },
+    });
+    const cgmChar = { helper: helper(), removeAllListeners() {} };
+    const otherChar = { helper: helper(), removeAllListeners() {} };
+    const m = Object.create(BluetoothManager.prototype);
+    m.characteristicsMap = new Map([['cgm', cgmChar]]);
+    m.notifying = new WeakSet();
+    m.gattServer = {
+      helper: helper(),
+      _services: {
+        cgm: { helper: helper(), _characteristics: { a: cgmChar } },
+        gap: { helper: helper(), _characteristics: { b: otherChar } },
+      },
+    };
+    m.device = { helper: helper() };
+    m.keepScanning = false;
+    m.delegate = { didDisconnect() {} };
+
+    m.handleDisconnect();
+
+    expect(released).to.have.length(6);
+    expect(m.gattServer).to.equal(null);
+    expect(m.characteristicsMap.size).to.equal(0);
+    expect(m.device).to.equal(null);
+  });
+
+  it('releases a device listener even after the device reference was dropped', () => {
+    const released = [];
+    const helper = {
+      removeListeners() { released.push(this); },
+    };
+    const m = Object.create(BluetoothManager.prototype);
+    m.device = null;
+    m.deviceHelpers = new Set([helper]);
+
+    m.releaseTrackedDeviceHelpers();
+
+    expect(released).to.include(helper);
+  });
+});
+
 // A real G7's advertising burst lasts up to ~26 s. At the edge of range
 // (RSSI -94 seen live) many adverts are lost and a 10 s connect attempt
 // timed out; allow most of a burst.
