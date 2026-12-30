@@ -24,7 +24,7 @@
     "node-ble": "^1.13.0"
   },
   "devDependencies": {
-    "mocha": "^11.7.6",
+    "mocha": "^11.8.2",
     "chai": "^3.5.0",
     "chai-datetime": "^1.5.0",
     "chai-spies": "^0.7.1",
@@ -33,5 +33,21 @@
     "eslint-plugin-import": "^2.32.0",
     "qrcode-reader": "^1.0.4",
     "sinon": "^21.0.1"
+  },
+  "overrides": {
+    "mocha": {
+      "diff": "^8.0.3",
+      "glob": "^14.0.9",
+      "minimatch": "^11.0.31",
+      "serialize-javascript": "^7.1.7",
+      "js-yaml": "^4.3.2"
+    },
+    "xml2js": "^0.6.2",
+    "node-gyp": "^11.5.0",
+    "tar": "^7.5.24",
+    "cacache": {
+      "glob": "14.0.9",
+      "minimatch": "11.0.31"
+    }
   }
 }

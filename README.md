@@ -8,7 +8,7 @@ Provides a direct communication to Dexcom G6 and G7 contunuous glucose meters.
 *Please note this project is neither created nor backed by Dexcom, Inc.*
 *This software is not a product.  xdrip-js comes with no warranty or official support.  Anyone using xdrip-js is doing so at their own risk and must take responsibility for their own safety.  The use of xdrip-js for therapy is not FDA approved and comes with inherent risks.*
 ## Prerequisites
-Node version >=20. Please see wiki page for instructions https://github.com/xdrip-js/xdrip-js/wiki
+Node version >=18. Please see wiki page for instructions https://github.com/xdrip-js/xdrip-js/wiki
 
 ## Clients
 See [Lookout](https://github.com/xdrip-js/Lookout) or [Logger](https://github.com/xdrip-js/Logger) for two examples of applications built using this library.
