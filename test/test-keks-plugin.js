@@ -16,6 +16,7 @@ const AuthRequestTxMessage2 = require('../lib/messages/auth-request-tx-message-g
 const AuthChallengeTxMessage = require('../lib/messages/auth-challenge-tx-message');
 const CertInfoRxMessage = require('../lib/messages/cert-info-rx-message');
 const CertInfoTxMessage = require('../lib/messages/cert-info-tx-message');
+const Curve = require('../lib/keks_plugin/curve');
 
 describe('KEKS Plugin', () => {
   let plugin;
@@ -27,13 +28,8 @@ describe('KEKS Plugin', () => {
   beforeEach(() => {
     sandbox = sinon.createSandbox();
 
-    // Create a real EC instance and BN
-    const { ec: EC } = require('elliptic');
-    const ec = new EC('p256');
-    const BN = ec.n.constructor;
-
     // Generate real private key BN
-    const privBN = ec.genKeyPair().getPrivate(); // Real BN
+    const privBN = Curve.getExponent();
 
     // Create plugin with password
     plugin = Plugin.getInstance('1234');
@@ -46,8 +42,8 @@ describe('KEKS Plugin', () => {
     // Optional: stub only round packets if needed
     mockPacket = {
       getHash: () => privBN,
-      publicKeyPoint1: new JECPoint(ec.genKeyPair().getPublic()),
-      publicKeyPoint2: new JECPoint(ec.genKeyPair().getPublic()),
+      publicKeyPoint1: new JECPoint(Curve.mul(Curve.G, Curve.getExponent())),
+      publicKeyPoint2: new JECPoint(Curve.mul(Curve.G, Curve.getExponent())),
       output: () => Buffer.alloc(160),
     };
 

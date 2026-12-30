@@ -5,7 +5,7 @@ const Curve = require('../lib/keks_plugin/curve');
 const { makeG7Transmitter } = require('./helpers/g7-transmitter');
 
 // On a Pi Zero the first EC-J-PAKE exchange in a fresh process takes ~12 s
-// (JIT warm-up of bn.js/elliptic); a second one ~2.5 s. A throwaway exchange
+// (JIT warm-up of bn.js/P-256); a second one ~2.5 s. A throwaway exchange
 // before scanning keeps the slow part out of the sensor's connection window.
 describe('KEKS warm-up', () => {
   afterEach(() => { Plugin.instance = null; });

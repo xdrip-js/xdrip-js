@@ -13,6 +13,7 @@
   "author": "Paul Dickens",
   "license": "MIT",
   "dependencies": {
+    "@noble/curves": "^1.9.8",
     "asn1.js": "^5.4.1",
     "bn": "^1.0.5",
     "bn.js": "^5.2.2",
@@ -20,18 +21,33 @@
     "crypto": "^1.0.1",
     "dbus-next": "^0.10.2",
     "debug": "^4.1.0",
-    "elliptic": "^6.6.1",
     "node-ble": "^1.13.0"
   },
   "devDependencies": {
-    "mocha": "^11.7.6",
     "chai": "^3.5.0",
     "chai-datetime": "^1.5.0",
     "chai-spies": "^0.7.1",
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-plugin-import": "^2.32.0",
+    "mocha": "^11.8.2",
     "qrcode-reader": "^1.0.4",
     "sinon": "^21.0.1"
+  },
+  "overrides": {
+    "mocha": {
+      "diff": "^8.0.3",
+      "glob": "^14.0.9",
+      "minimatch": "^11.0.31",
+      "serialize-javascript": "^7.1.7",
+      "js-yaml": "^4.3.2"
+    },
+    "xml2js": "^0.6.2",
+    "node-gyp": "^11.5.0",
+    "tar": "^7.5.24",
+    "cacache": {
+      "glob": "14.0.9",
+      "minimatch": "11.0.31"
+    }
   }
 }
