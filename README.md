@@ -3,10 +3,12 @@
 [![Join the chat at https://gitter.im/thebookins/xdrip-js](https://badges.gitter.im/thebookins/xdrip-js.svg)](https://gitter.im/thebookins/xdrip-js?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
 [![Build Status](https://travis-ci.org/xdrip-js/xdrip-js.svg?branch=master)](https://travis-ci.org/xdrip-js/xdrip-js)
 
+Provides a direct communication to Dexcom G6 and G7 contunuous glucose meters.
+
 *Please note this project is neither created nor backed by Dexcom, Inc.*
 *This software is not a product.  xdrip-js comes with no warranty or official support.  Anyone using xdrip-js is doing so at their own risk and must take responsibility for their own safety.  The use of xdrip-js for therapy is not FDA approved and comes with inherent risks.*
 ## Prerequisites
-Update node version. Please see wiki page for instructions https://github.com/xdrip-js/xdrip-js/wiki
+Node version >=20. Please see wiki page for instructions https://github.com/xdrip-js/xdrip-js/wiki
 
 ## Clients
 See [Lookout](https://github.com/xdrip-js/Lookout) or [Logger](https://github.com/xdrip-js/Logger) for two examples of applications built using this library.
@@ -37,10 +39,52 @@ To see verbose output, use `sudo DEBUG=* node example <######>`, or replace the 
 ```javascript
 const Transmitter = require('xdrip-js');
 
-// transmitterId is 6-character transmitter serial number
+// transmitterId is 6-character transmitter serial number for G6 or 4 digit serial number for G7
 // getMessagesCallback is callback function to return array of messages to send to transmitter
-// alternateBluetoothChannel is a boolean to use receiver BT channel if true - defaults to false
-const transmitter = new Transmitter(transmitterId, getMessagesCallback, alternateBluetoothChannel);
+// savedKey and macAddress are used for G7 reconnects
+// By default, constructing Transmitter starts scanning immediately.
+const transmitter = new Transmitter(transmitterId, getMessagesCallback, savedKey, macAddress, options);
+```
+
+Each read cycle uses its own `Transmitter` object. The higher-level application decides when to scan, based on the estimated transmitter wake time. After the cycle, `await` the public `shutdown()` on that object and construct a new `Transmitter` for the next cycle:
+
+```javascript
+const transmitter = new Transmitter(
+  transmitterId,
+  getMessagesCallback,
+  savedKey,
+  macAddress,
+  options,
+);
+
+transmitter.on('glucose', handleGlucose);
+transmitter.on('disconnect', async () => {
+  // Cycle complete. Shut this Transmitter down after the cycle.
+  await transmitter.shutdown();
+});
+
+// Next cycle: construct a new Transmitter. Pass any state that must
+// survive, such as the transmitter id and a saved G7 key.
+const nextTransmitter = new Transmitter(
+  transmitterId,
+  getMessagesCallback,
+  savedKey,
+  macAddress,
+  options,
+);
+```
+
+`disconnect` still means the current cycle is complete. After `shutdown()`, construct a new `Transmitter` for the next cycle. Set `autoStart: false` when listeners must be attached before scanning, then call `start()` once on that object.
+
+### options
+```
+options = {
+  displayType: <int>,          // 1 = medical, 2 = phone, 3 = watch
+  sensorAddress: <string>,     // pin to only connect to this BT MAC
+  warmUp: <bool>,              // warm up G7 crypto module prior to connect
+  extraDataNoResponse: <bool>, // write extra data fragments without response - used for G7
+  autoStart: <bool>,           // start scanning in the constructor; defaults to true
+};
 ```
 
 ### Events
@@ -190,6 +234,8 @@ transmitter.on('calibrationData', callback(calibrationData));
 ```javascript
 transmitter.on('disconnect', callback());
 ```
+
+`disconnect` means the current read cycle is complete. Scanning stays stopped. A one-shot process may exit here. A long-lived application should `await` the public `shutdown()` on this `Transmitter`, then construct a new `Transmitter` for the next cycle. `shutdown()` closes the D-Bus sessions and leaves that object finished, so `start()` on it is ignored. Pass any state that must survive, such as the transmitter id and a saved G7 key, into the new constructor.
 
 ### Supported Messages
 
